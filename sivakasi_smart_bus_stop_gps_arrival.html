@@ -1,0 +1,482 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIVAKASI SMART BUS STOP</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+ integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+ integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#edf3f9;color:#172b43;
+  font-family:Arial,sans-serif
+}
+header{
+  background:#102d4f;color:white;padding:22px 15px;
+  text-align:center
+}
+header h2{margin:0 0 7px;font-size:22px}
+header p{margin:0;color:#d4e4f5}
+main{max-width:650px;margin:auto;padding:14px}
+.card{
+  background:white;border-radius:15px;padding:17px;
+  margin-bottom:14px;box-shadow:0 3px 12px #152e4912
+}
+h3{margin:0 0 14px;color:#173e67}
+button,select{
+  width:100%;padding:13px;margin:6px 0;
+  border:0;border-radius:9px;font-size:16px
+}
+button{background:#1769aa;color:white;font-weight:bold}
+button:disabled{opacity:.45}
+select{border:1px solid #b9c8d8;background:white}
+video{
+  width:100%;background:#111;border-radius:10px;
+  min-height:180px;object-fit:cover
+}
+.status{
+  padding:12px;background:#edf4fb;border-radius:9px;
+  overflow-wrap:anywhere
+}
+.help{background:#d98a00}
+.sos{background:#d62828}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+small{color:#66788c;line-height:1.5}
+footer{text-align:center;padding:20px;color:#64748b}
+.gps-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.gps-item{background:#edf4fb;padding:11px;border-radius:9px;min-width:0}
+.gps-item small{display:block}
+.gps-item strong{display:block;margin-top:5px;overflow-wrap:anywhere}
+#gpsMap{height:300px;width:100%;border-radius:10px;margin-top:12px;background:#e5eaf0}
+.gps-actions{display:flex;gap:8px}
+.gps-actions button{flex:1}
+.secondary{background:#53677d}
+.eta-highlight{background:#eaf7ef;border-radius:10px;padding:13px;margin-top:10px}
+@media(max-width:420px){.gps-grid{grid-template-columns:1fr 1fr}.gps-actions{flex-direction:column}}
+</style>
+</head>
+
+<body>
+<header>
+  <h2>🚌 SIVAKASI SMART BUS STOP</h2>
+  <p>ஸ்மார்ட் பேருந்து நிறுத்தம்</p>
+  <p>AI Passenger Assistance System</p>
+</header>
+
+<main>
+
+<section class="card">
+  <h3>01. Mobile Camera / மொபைல் கேமரா</h3>
+  <video id="video" autoplay muted playsinline></video>
+  <button onclick="startCamera()">START CAMERA</button>
+  <small>Camera preview only. AI passenger counting is not included yet.</small>
+</section>
+
+<section class="card">
+  <h3>02. Bluetooth / புளூடூத்</h3>
+  <div class="status" id="bleStatus">Not connected</div>
+  <button onclick="connectBLE()">CONNECT ESP32</button>
+  <button onclick="disconnectBLE()">DISCONNECT</button>
+</section>
+
+<section class="card">
+  <h3>03. Passenger Status / பயணி நிலை</h3>
+  <div class="status" id="passenger">
+    Waiting for passenger / பயணிக்காக காத்திருக்கிறது
+  </div>
+  <p id="lastMessage">Waiting for ESP32...</p>
+</section>
+
+<section class="card">
+  <h3>04. Destination / செல்ல வேண்டிய இடம்</h3>
+  <select id="destination">
+    <option value="MADURAI">மதுரை - Madurai</option>
+    <option value="VIRUDHUNAGAR">விருதுநகர் - Virudhunagar</option>
+    <option value="SRIVILLIPUTHUR">ஸ்ரீவில்லிபுத்தூர் - Srivilliputhur</option>
+    <option value="SATUR">சாத்தூர் - Sattur</option>
+    <option value="KOVILPATTI">கோவில்பட்டி - Kovilpatti</option>
+  </select>
+  <button onclick="chooseDestination()">CONFIRM DESTINATION</button>
+</section>
+
+<section class="card">
+  <h3>05. Bus GPS Tracking / பேருந்து GPS கண்காணிப்பு</h3>
+  <div class="status" id="gpsStatus">GPS not started / GPS தொடங்கப்படவில்லை</div>
+  <div class="gps-actions">
+    <button onclick="startGPS()">START PHONE GPS</button>
+    <button class="secondary" onclick="stopGPS()">STOP GPS</button>
+  </div>
+  <div class="gps-grid">
+    <div class="gps-item"><small>Latitude</small><strong id="gpsLat">--</strong></div>
+    <div class="gps-item"><small>Longitude</small><strong id="gpsLon">--</strong></div>
+    <div class="gps-item"><small>Speed</small><strong id="gpsSpeed">--</strong></div>
+    <div class="gps-item"><small>Accuracy</small><strong id="gpsAccuracy">--</strong></div>
+  </div>
+  <p><small>Last GPS update: <span id="gpsUpdated">--</span></small></p>
+  <div id="gpsMap"></div>
+  <small>Important: this map tracks the Android phone carrying this dashboard. It is not a separate bus tracker. Keep this page open and allow location access.</small>
+</section>
+
+<section class="card">
+  <h3>06. Bus Timetable / பேருந்து நேர அட்டவணை</h3>
+  <div class="eta-highlight">
+    <strong>Next scheduled bus / அடுத்த திட்டமிட்ட பேருந்து</strong>
+    <h2 id="nextBusTime">--</h2>
+    <p id="busCountdown">Select a destination to view the next scheduled time.</p>
+  </div>
+  <p><small id="scheduleNote">Schedule is based on the project's configured timetable, not live bus arrival data.</small></p>
+</section>
+
+<section class="card">
+  <h3>07. Voice Selection / குரல் தேர்வு</h3>
+  <select id="language">
+    <option value="en-IN">English</option>
+    <option value="ta-IN">தமிழ்</option>
+  </select>
+  <button onclick="startVoice()">🎤 SPEAK DESTINATION</button>
+  <p id="voiceStatus"></p>
+</section>
+
+<section class="card">
+  <h3>08. Emergency / அவசர உதவி</h3>
+  <div class="row">
+    <button class="help" onclick="sendCommand('HELP')">HELP</button>
+    <button class="sos" onclick="sendCommand('SOS')">SOS</button>
+  </div>
+  <small>SOS sends an emergency SMS request through the ESP32 controller.</small>
+</section>
+
+</main>
+
+<footer>
+  SIVAKASI SMART BUS STOP<br>
+  Accessible • Connected • Passenger Friendly
+</footer>
+
+<script>
+const SERVICE_UUID =
+"12345678-1234-1234-1234-123456789000";
+
+const CHARACTERISTIC_UUID =
+"12345678-1234-1234-1234-123456789001";
+
+let device = null;
+let characteristic = null;
+
+async function startCamera(){
+  try{
+    const stream =
+      await navigator.mediaDevices.getUserMedia({
+        video:{facingMode:"environment"},
+        audio:false
+      });
+
+    document.getElementById("video").srcObject=stream;
+  }catch(error){
+    alert("Camera error: "+error.message);
+  }
+}
+
+async function connectBLE(){
+  try{
+    if(!navigator.bluetooth){
+      alert("Use a supported Android Chrome browser over HTTPS.");
+      return;
+    }
+
+    device = await navigator.bluetooth.requestDevice({
+      filters:[{name:"SMART_BUS_STOP"}],
+      optionalServices:[SERVICE_UUID]
+    });
+
+    device.addEventListener(
+      "gattserverdisconnected",()=>{
+        characteristic=null;
+        document.getElementById("bleStatus").innerText=
+          "Bluetooth disconnected";
+      }
+    );
+
+    const server=await device.gatt.connect();
+    const service=await server.getPrimaryService(SERVICE_UUID);
+
+    characteristic=await service.getCharacteristic(
+      CHARACTERISTIC_UUID
+    );
+
+    await characteristic.startNotifications();
+
+    characteristic.addEventListener(
+      "characteristicvaluechanged",event=>{
+        const value=new TextDecoder().decode(
+          event.target.value
+        );
+        receiveMessage(value);
+      }
+    );
+
+    document.getElementById("bleStatus").innerText=
+      "ESP32 CONNECTED";
+
+    document.getElementById("lastMessage").innerText=
+      "Bluetooth connection successful";
+
+  }catch(error){
+    alert("BLE connection failed: "+error.message);
+  }
+}
+
+function disconnectBLE(){
+  if(device && device.gatt.connected){
+    device.gatt.disconnect();
+  }
+}
+
+async function sendCommand(command){
+  if(!characteristic){
+    alert("Connect ESP32 first");
+    return;
+  }
+
+  try{
+    await characteristic.writeValue(
+      new TextEncoder().encode(command)
+    );
+
+    document.getElementById("lastMessage").innerText=
+      "Command sent: "+command;
+  }catch(error){
+    alert("Command failed: "+error.message);
+  }
+}
+
+function chooseDestination(){
+  const destination=
+    document.getElementById("destination").value;
+
+  sendCommand("DEST:"+destination);
+}
+
+function receiveMessage(message){
+  document.getElementById("lastMessage").innerText=message;
+
+  if(message.includes("PASSENGER:DETECTED")){
+    document.getElementById("passenger").innerText=
+      "Passenger detected / பயணி வந்துள்ளார்";
+  }
+
+  if(message.includes("PASSENGER:CLEAR")){
+    document.getElementById("passenger").innerText=
+      "No passenger / பயணி இல்லை";
+  }
+}
+
+function startVoice(){
+  const SpeechRecognition=
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    alert("Voice recognition is not supported in this browser.");
+    return;
+  }
+
+  const recognition=new SpeechRecognition();
+  recognition.lang=document.getElementById("language").value;
+
+  recognition.onstart=()=>{
+    document.getElementById("voiceStatus").innerText=
+      "Listening... / கேட்கிறது...";
+  };
+
+  recognition.onresult=(event)=>{
+    const spoken=
+      event.results[0][0].transcript.toLowerCase();
+
+    const routes=[
+      {id:"MADURAI",words:["madurai","மதுரை"]},
+      {id:"VIRUDHUNAGAR",words:["virudhunagar","விருதுநகர்"]},
+      {id:"SRIVILLIPUTHUR",words:["srivilliputhur","ஸ்ரீவில்லிபுத்தூர்"]},
+      {id:"SATUR",words:["sattur","சாத்தூர்"]},
+      {id:"KOVILPATTI",words:["kovilpatti","கோவில்பட்டி"]}
+    ];
+
+    const found=routes.find(route=>
+      route.words.some(word=>spoken.includes(word))
+    );
+
+    if(found){
+      document.getElementById("destination").value=found.id;
+      document.getElementById("voiceStatus").innerText=
+        "Selected: "+found.id;
+      chooseDestination();
+    }else{
+      document.getElementById("voiceStatus").innerText=
+        "Not recognized: "+spoken;
+    }
+  };
+
+  recognition.onerror=(event)=>{
+    document.getElementById("voiceStatus").innerText=
+      "Voice error: "+event.error;
+  };
+
+  recognition.start();
+}
+
+// ---------------- PHONE GPS + MAP ----------------
+let gpsWatchId = null;
+let gpsMap = null;
+let phoneMarker = null;
+let accuracyCircle = null;
+
+function initGPSMap(){
+  if(gpsMap) return;
+  const mapElement = document.getElementById("gpsMap");
+  if(!window.L){
+    mapElement.innerHTML = "Map library could not load. Check internet connection.";
+    return;
+  }
+  // Initial view is Sivakasi; the marker moves to the phone's actual GPS fix.
+  gpsMap = L.map("gpsMap").setView([9.45, 77.80], 11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(gpsMap);
+}
+
+function startGPS(){
+  if(!("geolocation" in navigator)){
+    document.getElementById("gpsStatus").innerText =
+      "Location is not supported by this browser.";
+    return;
+  }
+  if(gpsWatchId !== null) return;
+
+  initGPSMap();
+  document.getElementById("gpsStatus").innerText =
+    "Getting phone location... / இடம் கண்டறியப்படுகிறது";
+
+  gpsWatchId = navigator.geolocation.watchPosition(position => {
+    const lat = position.coords.latitude;
+    const lon = position.coords.longitude;
+    const accuracy = position.coords.accuracy;
+    const speedMps = position.coords.speed;
+    const point = [lat, lon];
+
+    document.getElementById("gpsLat").innerText = lat.toFixed(6);
+    document.getElementById("gpsLon").innerText = lon.toFixed(6);
+    document.getElementById("gpsSpeed").innerText =
+      speedMps === null ? "Unavailable" : (speedMps * 3.6).toFixed(1) + " km/h";
+    document.getElementById("gpsAccuracy").innerText =
+      Math.round(accuracy) + " m";
+    document.getElementById("gpsUpdated").innerText =
+      new Date(position.timestamp).toLocaleTimeString();
+    document.getElementById("gpsStatus").innerText =
+      "PHONE GPS ACTIVE / மொபைல் GPS இயங்குகிறது";
+
+    if(gpsMap){
+      if(!phoneMarker){
+        phoneMarker = L.marker(point).addTo(gpsMap)
+          .bindPopup("This phone's GPS location");
+      } else {
+        phoneMarker.setLatLng(point);
+      }
+      if(!accuracyCircle){
+        accuracyCircle = L.circle(point, {radius: accuracy}).addTo(gpsMap);
+      } else {
+        accuracyCircle.setLatLng(point);
+        accuracyCircle.setRadius(accuracy);
+      }
+      gpsMap.setView(point, 16);
+    }
+  }, error => {
+    document.getElementById("gpsStatus").innerText =
+      "GPS error: " + error.message +
+      " — enable Location and allow browser permission.";
+    gpsWatchId = null;
+  }, {
+    enableHighAccuracy: true,
+    maximumAge: 2000,
+    timeout: 20000
+  });
+}
+
+function stopGPS(){
+  if(gpsWatchId !== null){
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+  document.getElementById("gpsStatus").innerText =
+    "GPS stopped / GPS நிறுத்தப்பட்டது";
+}
+
+// ---------------- NEXT SCHEDULED BUS TIME ----------------
+// Project timetable: buses run hourly at the configured minute.
+// Verify these times against the actual Sivakasi bus timetable.
+const busSchedules = {
+  MADURAI:       {minute: 0,  firstHour: 6, lastHour: 19},
+  VIRUDHUNAGAR:  {minute: 15, firstHour: 6, lastHour: 18},
+  SRIVILLIPUTHUR:{minute: 30, firstHour: 6, lastHour: 17},
+  SATUR:         {minute: 45, firstHour: 6, lastHour: 17},
+  KOVILPATTI:    {minute: 50, firstHour: 6, lastHour: 17}
+};
+
+function getNextScheduledBus(destination, now){
+  const schedule = busSchedules[destination];
+  if(!schedule) return null;
+
+  const candidates = [];
+  for(let dayOffset = 0; dayOffset <= 1; dayOffset++){
+    const day = new Date(now);
+    day.setDate(day.getDate() + dayOffset);
+    for(let hour = schedule.firstHour; hour <= schedule.lastHour; hour++){
+      const departure = new Date(day);
+      departure.setHours(hour, schedule.minute, 0, 0);
+      if(departure > now) candidates.push(departure);
+    }
+  }
+  candidates.sort((a,b) => a-b);
+  return candidates[0] || null;
+}
+
+function updateBusSchedule(){
+  const destination = document.getElementById("destination").value;
+  const next = getNextScheduledBus(destination, new Date());
+  const timeElement = document.getElementById("nextBusTime");
+  const countdownElement = document.getElementById("busCountdown");
+
+  if(!next){
+    timeElement.innerText = "Schedule unavailable";
+    countdownElement.innerText = "Please check the timetable.";
+    return;
+  }
+
+  timeElement.innerText = next.toLocaleTimeString([], {
+    hour: "2-digit", minute: "2-digit"
+  });
+
+  const remainingMs = next - new Date();
+  const totalMinutes = Math.max(0, Math.floor(remainingMs / 60000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  countdownElement.innerText = hours > 0
+    ? `Scheduled in ${hours} hr ${minutes} min`
+    : `Scheduled in ${minutes} min`;
+}
+
+document.getElementById("destination").addEventListener("change", updateBusSchedule);
+updateBusSchedule();
+setInterval(updateBusSchedule, 30000);
+
+</script>
+</body>
+</html>
