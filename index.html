@@ -5,408 +5,550 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sivakasi Smart Bus Stop</title>
-
 <style>
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef3f9;
-  color: #17243b;
-}
-
-header {
-  background: linear-gradient(120deg,#102b54,#087eaa);
-  color: white;
-  text-align: center;
-  padding: 12px 8px;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 21px;
-}
-
-header p {
-  margin: 3px 0 0;
-  font-size: 12px;
-}
-
-main {
-  max-width: 900px;
-  margin: auto;
-  padding: 8px;
-}
-
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 10px;
-  margin-bottom: 8px;
-  box-shadow: 0 2px 7px #00000010;
-}
-
-h2 {
-  font-size: 15px;
-  margin: 0 0 7px;
-  color: #075985;
-}
-
-button, select {
-  width: 100%;
-  padding: 8px;
-  border: 0;
-  border-radius: 7px;
-  font-size: 13px;
-  margin: 3px 0;
-}
-
-button {
-  background: #087eaa;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .5;
-}
-
-.green { background: #159447; }
-.orange { background: #ed8b16; }
-.red { background: #dc3030; }
-
-input, select {
-  background: #f0f4f8;
-}
-
-.status {
-  padding: 7px;
-  background: #edf5fb;
-  border-radius: 7px;
-  margin: 4px 0;
-  font-size: 13px;
-  font-weight: bold;
-}
-
-video {
-  width: 100%;
-  max-height: 180px;
-  border-radius: 8px;
-  background: #111;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-}
-
-.value {
-  font-size: 17px;
-  font-weight: bold;
-  color: #087eaa;
-}
-
-.small {
-  font-size: 10px;
-  color: #64748b;
-  margin: 4px 0;
-}
-
-@media (max-width: 500px) {
-  header h1 { font-size: 18px; }
-  main { padding: 5px; }
-  .card { padding: 8px; }
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#edf2f8;color:#17243b}
+header{background:linear-gradient(120deg,#102b55,#1769aa);color:white;padding:13px;text-align:center}
+header h2{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:12px}
+main{max-width:850px;margin:auto;padding:9px}
+.card{background:white;border-radius:11px;padding:11px;margin-bottom:9px;box-shadow:0 2px 8px #0001}
+h3{font-size:15px;margin:0 0 9px;color:#15528b}
+button,select{padding:10px;border:0;border-radius:7px;font-size:14px}
+button{background:#1769aa;color:white;cursor:pointer}
+button:disabled{opacity:.5}
+select{background:#edf2f8;width:100%;border:1px solid #ccd6e2}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.status{font-size:13px;padding:7px;background:#eef4fa;border-radius:7px;margin-top:6px}
+.good{color:#087b43;font-weight:bold}
+.bad{color:#c1272d;font-weight:bold}
+small{color:#607086}
+video{width:100%;max-height:180px;object-fit:cover;border-radius:8px;background:#111}
+.big{font-size:19px;font-weight:bold}
+.help{background:#d98200}
+.sos{background:#c62828}
+.secondary{background:#475569}
+button:active{transform:scale(.98)}
 </style>
 </head>
-
 <body>
-
 <header>
-<h1>🚌 SIVAKASI SMART BUS STOP</h1>
-<p>AI Passenger Assistance System</p>
-<p>ஸ்மார்ட் பேருந்து நிறுத்தம்</p>
+  <h2> SIVAKASI SMART BUS STOP </h2>
+  <p>AI Passenger Assistance System</p>
 </header>
 
 <main>
 
-<!-- CAMERA -->
 <section class="card">
-<h2>01. Passenger Camera</h2>
-<video id="camera" autoplay playsinline muted></video>
-<button onclick="startCamera()">START CAMERA</button>
-<button class="red" onclick="stopCamera()">STOP CAMERA</button>
-<p class="small">Camera preview only. AI passenger detection is not implemented here.</p>
+  <h3>System connection</h3>
+  <div class="row">
+    <button id="connectBtn" onclick="connectBLE()">Connect ESP32</button>
+    <button class="secondary" onclick="disconnectBLE()">Disconnect</button>
+  </div>
+  <div id="bleStatus" class="status bad">Bluetooth: Not connected</div>
+  <div id="gsmStatus" class="status">GSM: Checking...</div>
 </section>
 
-<!-- BLE -->
 <section class="card">
-<h2>02. Bluetooth Connection</h2>
-<div id="bleStatus" class="status">Disconnected</div>
-<button onclick="connectBLE()">CONNECT ESP32</button>
-<button class="red" onclick="disconnectBLE()">DISCONNECT</button>
+  <h3>Passenger camera</h3>
+  <video id="camera" autoplay playsinline muted></video>
+  <div class="row" style="margin-top:7px">
+    <button onclick="startCamera()">Start camera</button>
+    <button class="secondary" onclick="stopCamera()">Stop camera</button>
+  </div>
+  <small>Camera preview only. This page does not perform AI passenger recognition.</small>
 </section>
 
-<!-- PASSENGER -->
 <section class="card">
-<h2>03. Passenger Status</h2>
-<div id="passenger" class="status">Waiting for passenger...</div>
+  <h3>Passenger status</h3>
+  <div id="passenger" class="big">Waiting for passenger...</div>
+  <div id="passengerInfo" class="status">IR sensor: Waiting for ESP32</div>
 </section>
 
-<!-- DESTINATION -->
 <section class="card">
-<h2>04. Destination Selection</h2>
-<select id="destination">
-<option value="">Select Destination</option>
-<option value="MADURAI">Madurai</option>
-<option value="VIRUDHUNAGAR">Virudhunagar</option>
-<option value="SRIVILLIPUTHUR">Srivilliputhur</option>
-<option value="SATUR">Sattur</option>
-<option value="KOVILPATTI">Kovilpatti</option>
-</select>
-<button class="green" onclick="confirmDestination()">
-CONFIRM DESTINATION
-</button>
-<div id="destinationStatus" class="status">
-No destination confirmed
-</div>
+  <h3>Destination and bus timetable</h3>
+  <select id="destination">
+    <option value="MADURAI">Madurai</option>
+    <option value="VIRUDHUNAGAR">Virudhunagar</option>
+    <option value="SRIVILLIPUTHUR">Srivilliputhur</option>
+    <option value="SATUR">Sattur</option>
+    <option value="KOVILPATTI">Kovilpatti</option>
+  </select>
+  <div class="row" style="margin-top:7px">
+    <button onclick="confirmDestination()">Confirm destination</button>
+    <button class="secondary" onclick="showNextBus()">Next bus</button>
+  </div>
+  <div id="busInfo" class="status">Select a destination to view the sample timetable.</div>
 </section>
 
-<!-- GPS -->
 <section class="card">
-<h2>05. Mobile GPS Location</h2>
-<div class="grid">
-<div class="status">Latitude<br><span id="lat" class="value">--</span></div>
-<div class="status">Longitude<br><span id="lon" class="value">--</span></div>
-<div class="status">Speed<br><span id="speed" class="value">--</span></div>
-<div class="status">Accuracy<br><span id="accuracy" class="value">--</span></div>
-</div>
-<button onclick="startGPS()">GET GPS LOCATION</button>
-<button onclick="openMap()">OPEN MAP</button>
-<p class="small">This GPS reports the phone's location, not automatically the bus location.</p>
+  <h3>Language and Android voice</h3>
+  <select id="language" onchange="speakLanguageTest()">
+    <option value="English">English</option>
+    <option value="Tamil">தமிழ் (Tamil)</option>
+  </select>
+  <div class="row" style="margin-top:7px">
+    <button onclick="testVoice()">Test voice</button>
+    <button class="secondary" onclick="stopVoice()">Stop voice</button>
+  </div>
+  <div id="voiceStatus" class="status">Android voice ready when supported.</div>
 </section>
 
-<!-- BUS TIMETABLE -->
 <section class="card">
-<h2>06. Bus Timetable</h2>
-<select id="bus">
-<option value="Madurai">Madurai</option>
-<option value="Virudhunagar">Virudhunagar</option>
-<option value="Srivilliputhur">Srivilliputhur</option>
-<option value="Sattur">Sattur</option>
-<option value="Kovilpatti">Kovilpatti</option>
-</select>
-<div id="busInfo" class="status">Select a route</div>
-<button onclick="showBusTime()">CHECK NEXT BUS</button>
+  <h3>Temperature and humidity</h3>
+  <div class="row">
+    <div class="status">Temperature: <b id="temperature">-- °C</b></div>
+    <div class="status">Humidity: <b id="humidity">-- %</b></div>
+  </div>
+  <div id="clock" class="status">RTC: Waiting for ESP32</div>
 </section>
 
-<!-- LANGUAGE -->
 <section class="card">
-<h2>07. Language</h2>
-<select id="language">
-<option value="EN">English</option>
-<option value="TA">தமிழ் (Tamil)</option>
-</select>
-<div class="status">
-Destination voice is played through the ESP32 DFPlayer speaker.
-</div>
+  <h3>Phone GPS location</h3>
+  <div class="row">
+    <button onclick="startGPS()">Get phone location</button>
+    <button class="secondary" onclick="openMap()">Open map</button>
+  </div>
+  <div id="gpsInfo" class="status">GPS: Not started</div>
+  <small>This is the Android phone's location, not the bus's live location.</small>
 </section>
 
-<!-- WEATHER -->
 <section class="card">
-<h2>Temperature & Humidity</h2>
-<div class="grid">
-<div class="status">Temperature<br><span id="temp" class="value">-- °C</span></div>
-<div class="status">Humidity<br><span id="hum" class="value">-- %</span></div>
-</div>
+  <h3>Emergency assistance</h3>
+  <div class="row">
+    <button class="help" onclick="sendEmergency('HELP')">HELP</button>
+    <button class="sos" onclick="sendEmergency('SOS')">SOS</button>
+  </div>
+  <div id="emergencyStatus" class="status">Emergency system ready.</div>
 </section>
 
-<!-- HELP SOS -->
 <section class="card">
-<h2>08. Emergency Assistance</h2>
-<button class="orange" onclick="sendCommand('HELP')">HELP</button>
-<button class="red" onclick="sendCommand('SOS')">SOS EMERGENCY</button>
-<div id="emergencyStatus" class="status">No emergency request</div>
+  <h3>System messages</h3>
+  <div id="messages" class="status">Dashboard started.</div>
 </section>
 
 </main>
 
 <script>
-const SERVICE_UUID="12345678-1234-1234-1234-123456789000";
-const CHAR_UUID="12345678-1234-1234-1234-123456789001";
+const SERVICE_UUID =
+"12345678-1234-1234-1234-123456789000";
 
-let bleDevice=null;
-let bleCharacteristic=null;
-let gpsPosition=null;
-let cameraStream=null;
+const CHARACTERISTIC_UUID =
+"12345678-1234-1234-1234-123456789001";
 
+let bleDevice = null;
+let bleCharacteristic = null;
+let cameraStream = null;
+let gpsPosition = null;
+let lastPassenger = "";
+let lastTemperatureAnnouncement = 0;
+
+const timetable = {
+  MADURAI:       {name:"Madurai", start:"06:00", end:"19:00"},
+  VIRUDHUNAGAR:  {name:"Virudhunagar", start:"06:15", end:"18:15"},
+  SRIVILLIPUTHUR:{name:"Srivilliputhur", start:"06:30", end:"17:30"},
+  SATUR:         {name:"Sattur", start:"06:45", end:"17:45"},
+  KOVILPATTI:    {name:"Kovilpatti", start:"06:50", end:"17:50"}
+};
+
+function logMessage(message){
+  document.getElementById("messages").textContent = message;
+}
+
+// ---------------- ANDROID VOICE ----------------
+function speak(text){
+  if(!("speechSynthesis" in window)){
+    document.getElementById("voiceStatus").textContent =
+      "Text-to-Speech is not supported by this browser.";
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const language =
+    document.getElementById("language").value;
+
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.lang =
+    language === "Tamil" ? "ta-IN" : "en-IN";
+
+  utterance.rate = 0.9;
+  utterance.pitch = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+
+  const preferredVoice = voices.find(v =>
+    language === "Tamil"
+      ? v.lang.toLowerCase().startsWith("ta")
+      : v.lang.toLowerCase().startsWith("en-in")
+  );
+
+  if(preferredVoice) utterance.voice = preferredVoice;
+
+  utterance.onstart = () => {
+    document.getElementById("voiceStatus").textContent =
+      "Speaking: " + text;
+  };
+
+  utterance.onerror = () => {
+    document.getElementById("voiceStatus").textContent =
+      "Voice error. Check Android Text-to-Speech settings.";
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function testVoice(){
+  if(document.getElementById("language").value === "Tamil"){
+    speak("சிவகாசி ஸ்மார்ட் பேருந்து நிறுத்தத்திற்கு வரவேற்கிறோம்.");
+  }else{
+    speak("Welcome to Sivakasi Smart Bus Stop.");
+  }
+}
+
+function speakLanguageTest(){
+  if(document.getElementById("language").value === "Tamil"){
+    speak("தமிழ் மொழி தேர்ந்தெடுக்கப்பட்டது.");
+  }else{
+    speak("English language selected.");
+  }
+}
+
+function stopVoice(){
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
+  document.getElementById("voiceStatus").textContent = "Voice stopped.";
+}
+
+// ---------------- BLE ----------------
 async function connectBLE(){
- try{
-  bleDevice=await navigator.bluetooth.requestDevice({
-   filters:[{name:"SMART_BUS_STOP"}],
-   optionalServices:[SERVICE_UUID]
-  });
+  try{
+    if(!navigator.bluetooth){
+      alert("Web Bluetooth is not available. Use supported Chrome on Android or desktop.");
+      return;
+    }
 
-  bleDevice.addEventListener(
-   "gattserverdisconnected",()=>{
-    bleCharacteristic=null;
-    document.getElementById("bleStatus").textContent="Disconnected";
-   });
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters:[{name:"SMART_BUS_STOP"}],
+      optionalServices:[SERVICE_UUID]
+    });
 
-  const server=await bleDevice.gatt.connect();
-  const service=await server.getPrimaryService(SERVICE_UUID);
-  bleCharacteristic=await service.getCharacteristic(CHAR_UUID);
+    bleDevice.addEventListener("gattserverdisconnected",()=>{
+      bleCharacteristic = null;
+      document.getElementById("bleStatus").textContent =
+        "Bluetooth: Disconnected";
+      document.getElementById("bleStatus").className =
+        "status bad";
+    });
 
-  await bleCharacteristic.startNotifications();
-  bleCharacteristic.addEventListener(
-   "characteristicvaluechanged",handleBLE);
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
 
-  document.getElementById("bleStatus").textContent="Connected to ESP32";
- }catch(e){
-  alert("Bluetooth connection failed: "+e.message);
- }
+    bleCharacteristic =
+      await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+    await bleCharacteristic.startNotifications();
+
+    bleCharacteristic.addEventListener(
+      "characteristicvaluechanged", handleBLE
+    );
+
+    document.getElementById("bleStatus").textContent =
+      "Bluetooth: Connected to " + bleDevice.name;
+
+    document.getElementById("bleStatus").className =
+      "status good";
+
+    speak("Smart Bus Stop connected successfully.");
+    logMessage("ESP32 BLE connected.");
+
+  }catch(error){
+    logMessage("BLE connection error: " + error.message);
+    alert("Connection failed: " + error.message);
+  }
 }
 
 function disconnectBLE(){
- if(bleDevice && bleDevice.gatt.connected)
-  bleDevice.gatt.disconnect();
- bleCharacteristic=null;
- document.getElementById("bleStatus").textContent="Disconnected";
-}
-
-function handleBLE(event){
- const message=new TextDecoder().decode(event.target.value);
- console.log("ESP32:",message);
-
- if(message==="PASSENGER:DETECTED")
-  document.getElementById("passenger").textContent="Passenger Detected";
-
- if(message==="PASSENGER:CLEAR")
-  document.getElementById("passenger").textContent="No Passenger";
-
- if(message.startsWith("DESTINATION:"))
-  document.getElementById("destinationStatus").textContent=
-   "Confirmed: "+message.substring(12);
-
- if(message.startsWith("TEMP:")){
-  const values=message.split(",");
-  document.getElementById("temp").textContent=values[0].split(":")[1]+" °C";
-  document.getElementById("hum").textContent=values[1].split(":")[1]+" %";
- }
-
- if(message==="HELP:SENT")
-  document.getElementById("emergencyStatus").textContent="HELP request sent";
-
- if(message==="SOS:SENT")
-  document.getElementById("emergencyStatus").textContent="SOS request sent";
+  if(bleDevice && bleDevice.gatt.connected){
+    bleDevice.gatt.disconnect();
+  }
 }
 
 async function sendCommand(command){
- if(!bleCharacteristic){
-  alert("Connect ESP32 first");
-  return;
- }
- try{
-  await bleCharacteristic.writeValue(
-   new TextEncoder().encode(command));
- }catch(e){
-  alert("Command failed: "+e.message);
- }
+  if(!bleCharacteristic){
+    alert("Connect ESP32 Bluetooth first.");
+    return false;
+  }
+
+  try{
+    const bytes = new TextEncoder().encode(command);
+    await bleCharacteristic.writeValue(bytes);
+    logMessage("Sent: " + command);
+    return true;
+  }catch(error){
+    logMessage("Send error: " + error.message);
+    return false;
+  }
 }
 
+// ---------------- BLE NOTIFICATIONS ----------------
+function handleBLE(event){
+  const message =
+    new TextDecoder().decode(event.target.value).trim();
+
+  logMessage("ESP32: " + message);
+
+  if(message === "PASSENGER:DETECTED"){
+    document.getElementById("passenger").textContent =
+      "Passenger detected";
+
+    document.getElementById("passengerInfo").textContent =
+      "IR sensor: Passenger present";
+
+    if(lastPassenger !== "IN"){
+      speak(
+        document.getElementById("language").value === "Tamil"
+        ? "பயணி கண்டறியப்பட்டார். சிவகாசி ஸ்மார்ட் பேருந்து நிறுத்தத்திற்கு வரவேற்கிறோம்."
+        : "Passenger detected. Welcome to Sivakasi Smart Bus Stop."
+      );
+    }
+    lastPassenger = "IN";
+  }
+
+  else if(message === "PASSENGER:CLEAR"){
+    document.getElementById("passenger").textContent =
+      "No passenger";
+
+    document.getElementById("passengerInfo").textContent =
+      "IR sensor: Area clear";
+
+    lastPassenger = "OUT";
+  }
+
+  else if(message.startsWith("TEMP:")){
+    const parts = message.split(",");
+    const temp = parts[0].split(":")[1];
+    const hum = parts[1] ? parts[1].split(":")[1] : "--";
+
+    document.getElementById("temperature").textContent =
+      temp + " °C";
+
+    document.getElementById("humidity").textContent =
+      hum + " %";
+  }
+
+  else if(message.startsWith("CLOCK:")){
+    document.getElementById("clock").textContent =
+      "RTC: " + message.substring(6);
+  }
+
+  else if(message.startsWith("GSM:")){
+    const status = message.substring(4);
+    document.getElementById("gsmStatus").textContent =
+      "GSM: " + status.replaceAll("_"," ");
+    document.getElementById("gsmStatus").className =
+      status === "REGISTERED" ? "status good" : "status bad";
+  }
+
+  else if(message === "HELP:SENT"){
+    document.getElementById("emergencyStatus").textContent =
+      "HELP SMS submitted to modem.";
+    speak("Help alert has been submitted.");
+  }
+
+  else if(message === "HELP:FAILED"){
+    document.getElementById("emergencyStatus").textContent =
+      "HELP SMS failed. Check GSM network.";
+    speak("Help message failed. Please contact assistance.");
+  }
+
+  else if(message === "SOS:SENT"){
+    document.getElementById("emergencyStatus").textContent =
+      "SOS SMS submitted to modem.";
+    speak("Emergency alert has been submitted.");
+  }
+
+  else if(message === "SOS:FAILED"){
+    document.getElementById("emergencyStatus").textContent =
+      "SOS SMS failed. Check GSM network.";
+    speak("Emergency message failed. Please contact assistance.");
+  }
+
+  else if(message === "SYSTEM:READY"){
+    logMessage("ESP32 system is ready.");
+  }
+
+  else if(message === "RTC:NOT_FOUND"){
+    document.getElementById("clock").textContent =
+      "RTC not detected. Check DS3231 wiring.";
+  }
+
+  else if(message === "DHT:READ_ERROR"){
+    logMessage("DHT11 reading error. Check sensor wiring.");
+  }
+}
+
+// ---------------- DESTINATION ----------------
 async function confirmDestination(){
- const dest=document.getElementById("destination").value;
- if(!dest){
-  alert("Select a destination first");
-  return;
- }
- if(!bleCharacteristic){
-  alert("Connect ESP32 first");
-  return;
- }
- try{
-  await sendCommand("DEST:"+dest);
-  document.getElementById("destinationStatus").textContent=
-   "Sending confirmation: "+dest;
- }catch(e){
-  alert(e.message);
- }
+  const dest = document.getElementById("destination").value;
+  const bus = timetable[dest];
+
+  const sent = await sendCommand("DEST:" + dest);
+
+  if(!sent) return;
+
+  const next = getNextBus(dest);
+
+  document.getElementById("busInfo").textContent =
+    "Destination: " + bus.name +
+    " | Next sample bus: " + next;
+
+  const language =
+    document.getElementById("language").value;
+
+  if(language === "Tamil"){
+    speak("உங்கள் இலக்கு " + bus.name +
+      ". அடுத்த அட்டவணை பேருந்து நேரம் " + next + ".");
+  }else{
+    speak("Your selected destination is " + bus.name +
+      ". The next sample scheduled bus time is " + next + ".");
+  }
 }
 
+// ---------------- SAMPLE TIMETABLE ----------------
+function getNextBus(destination){
+  const bus = timetable[destination];
+  if(!bus) return "Not available";
+
+  const now = new Date();
+  const [sh,sm] = bus.start.split(":").map(Number);
+  const [eh,em] = bus.end.split(":").map(Number);
+
+  const start = sh * 60 + sm;
+  const end = eh * 60 + em;
+  const current = now.getHours() * 60 + now.getMinutes();
+
+  if(current > end) return "Today's service ended";
+
+  let next = start;
+
+  if(current > start){
+    next = start + Math.ceil((current-start)/60)*60;
+  }
+
+  if(next > end) return "Today's service ended";
+
+  const hh = String(Math.floor(next/60)).padStart(2,"0");
+  const mm = String(next%60).padStart(2,"0");
+
+  return hh + ":" + mm;
+}
+
+function showNextBus(){
+  const dest = document.getElementById("destination").value;
+  const bus = timetable[dest];
+  const next = getNextBus(dest);
+
+  document.getElementById("busInfo").textContent =
+    bus.name + " | Next sample scheduled time: " + next;
+
+  speak("The next sample scheduled bus time for " +
+    bus.name + " is " + next + ".");
+}
+
+// ---------------- HELP / SOS ----------------
+async function sendEmergency(type){
+  const ok = await sendCommand(type);
+  if(!ok) return;
+
+  document.getElementById("emergencyStatus").textContent =
+    type + " command sent. Waiting for ESP32 response.";
+
+  speak(type === "HELP"
+    ? "Help request activated."
+    : "Emergency alert activated.");
+}
+
+// ---------------- CAMERA ----------------
 async function startCamera(){
- try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:"environment"},audio:false
-  });
-  document.getElementById("camera").srcObject=cameraStream;
- }catch(e){alert("Camera error: "+e.message);}
+  try{
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"environment"},
+      audio:false
+    });
+
+    document.getElementById("camera").srcObject =
+      cameraStream;
+
+  }catch(error){
+    alert("Camera error: " + error.message);
+  }
 }
 
 function stopCamera(){
- if(cameraStream){
-  cameraStream.getTracks().forEach(t=>t.stop());
-  cameraStream=null;
-  document.getElementById("camera").srcObject=null;
- }
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream = null;
+  }
+  document.getElementById("camera").srcObject = null;
 }
 
+// ---------------- PHONE GPS ----------------
 function startGPS(){
- if(!navigator.geolocation){
-  alert("GPS not supported");return;
- }
- navigator.geolocation.getCurrentPosition(
-  p=>{
-   gpsPosition=p;
-   document.getElementById("lat").textContent=p.coords.latitude.toFixed(6);
-   document.getElementById("lon").textContent=p.coords.longitude.toFixed(6);
-   document.getElementById("speed").textContent=
-    p.coords.speed===null?"Unavailable":
-    (p.coords.speed*3.6).toFixed(1)+" km/h";
-   document.getElementById("accuracy").textContent=
-    p.coords.accuracy.toFixed(1)+" m";
-  },
-  e=>alert("GPS error: "+e.message),
-  {enableHighAccuracy:true,timeout:15000}
- );
+  if(!navigator.geolocation){
+    alert("GPS is not supported.");
+    return;
+  }
+
+  document.getElementById("gpsInfo").textContent =
+    "Getting phone location...";
+
+  navigator.geolocation.getCurrentPosition(
+    position=>{
+      gpsPosition = position;
+
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const speed = position.coords.speed;
+      const accuracy = position.coords.accuracy;
+
+      document.getElementById("gpsInfo").textContent =
+        "Latitude: " + lat.toFixed(6) +
+        " | Longitude: " + lon.toFixed(6) +
+        " | Speed: " +
+        (speed === null ? "Unavailable" :
+          (speed*3.6).toFixed(1)+" km/h") +
+        " | Accuracy: " + accuracy.toFixed(0) + " m";
+    },
+    error=>{
+      document.getElementById("gpsInfo").textContent =
+        "GPS error: " + error.message;
+    },
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0}
+  );
 }
 
 function openMap(){
- if(!gpsPosition){alert("Get GPS location first");return;}
- const lat=gpsPosition.coords.latitude;
- const lon=gpsPosition.coords.longitude;
- window.open("https://www.google.com/maps?q="+lat+","+lon);
+  if(!gpsPosition){
+    alert("Get phone location first.");
+    return;
+  }
+
+  const lat = gpsPosition.coords.latitude;
+  const lon = gpsPosition.coords.longitude;
+
+  window.open(
+    "https://www.google.com/maps?q="+lat+","+lon,
+    "_blank"
+  );
 }
 
-// Example timetable: replace with actual verified bus timings.
-const schedules={
- Madurai:["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00"],
- Virudhunagar:["06:15","07:15","08:15","09:15","10:15","11:15","12:15","13:15","14:15","15:15","16:15","17:15","18:15"],
- Srivilliputhur:["06:30","07:30","08:30","09:30","10:30","11:30","12:30","13:30","14:30","15:30","16:30","17:30"],
- Sattur:["06:45","07:45","08:45","09:45","10:45","11:45","12:45","13:45","14:45","15:45","16:45","17:45"],
- Kovilpatti:["06:50","07:50","08:50","09:50","10:50","11:50","12:50","13:50","14:50","15:50","16:50","17:50"]
-};
-
-function showBusTime(){
- const route=document.getElementById("bus").value;
- const now=new Date();
- const current=now.getHours()*60+now.getMinutes();
-
- const next=schedules[route].find(t=>{
-  const [h,m]=t.split(":").map(Number);
-  return h*60+m>=current;
- });
-
- document.getElementById("busInfo").textContent=
-  next?"Next "+route+" bus: "+next:
-  "No more scheduled buses today";
+// Initial display
+if("speechSynthesis" in window){
+  window.speechSynthesis.getVoices();
 }
+
 </script>
-
 </body>
 </html>
