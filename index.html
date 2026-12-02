@@ -6,6 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIVAKASI SMART BUS STOP</title>
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+ integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+ integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -45,6 +50,16 @@ video{
 .row button{flex:1}
 small{color:#66788c;line-height:1.5}
 footer{text-align:center;padding:20px;color:#64748b}
+.gps-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.gps-item{background:#edf4fb;padding:11px;border-radius:9px;min-width:0}
+.gps-item small{display:block}
+.gps-item strong{display:block;margin-top:5px;overflow-wrap:anywhere}
+#gpsMap{height:300px;width:100%;border-radius:10px;margin-top:12px;background:#e5eaf0}
+.gps-actions{display:flex;gap:8px}
+.gps-actions button{flex:1}
+.secondary{background:#53677d}
+.eta-highlight{background:#eaf7ef;border-radius:10px;padding:13px;margin-top:10px}
+@media(max-width:420px){.gps-grid{grid-template-columns:1fr 1fr}.gps-actions{flex-direction:column}}
 </style>
 </head>
 
@@ -92,7 +107,35 @@ footer{text-align:center;padding:20px;color:#64748b}
 </section>
 
 <section class="card">
-  <h3>05. Voice Selection / குரல் தேர்வு</h3>
+  <h3>05. Bus GPS Tracking / பேருந்து GPS கண்காணிப்பு</h3>
+  <div class="status" id="gpsStatus">GPS not started / GPS தொடங்கப்படவில்லை</div>
+  <div class="gps-actions">
+    <button onclick="startGPS()">START PHONE GPS</button>
+    <button class="secondary" onclick="stopGPS()">STOP GPS</button>
+  </div>
+  <div class="gps-grid">
+    <div class="gps-item"><small>Latitude</small><strong id="gpsLat">--</strong></div>
+    <div class="gps-item"><small>Longitude</small><strong id="gpsLon">--</strong></div>
+    <div class="gps-item"><small>Speed</small><strong id="gpsSpeed">--</strong></div>
+    <div class="gps-item"><small>Accuracy</small><strong id="gpsAccuracy">--</strong></div>
+  </div>
+  <p><small>Last GPS update: <span id="gpsUpdated">--</span></small></p>
+  <div id="gpsMap"></div>
+  <small>Important: this map tracks the Android phone carrying this dashboard. It is not a separate bus tracker. Keep this page open and allow location access.</small>
+</section>
+
+<section class="card">
+  <h3>06. Bus Timetable / பேருந்து நேர அட்டவணை</h3>
+  <div class="eta-highlight">
+    <strong>Next scheduled bus / அடுத்த திட்டமிட்ட பேருந்து</strong>
+    <h2 id="nextBusTime">--</h2>
+    <p id="busCountdown">Select a destination to view the next scheduled time.</p>
+  </div>
+  <p><small id="scheduleNote">Schedule is based on the project's configured timetable, not live bus arrival data.</small></p>
+</section>
+
+<section class="card">
+  <h3>07. Voice Selection / குரல் தேர்வு</h3>
   <select id="language">
     <option value="en-IN">English</option>
     <option value="ta-IN">தமிழ்</option>
@@ -102,7 +145,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 </section>
 
 <section class="card">
-  <h3>06. Emergency / அவசர உதவி</h3>
+  <h3>08. Emergency / அவசர உதவி</h3>
   <div class="row">
     <button class="help" onclick="sendCommand('HELP')">HELP</button>
     <button class="sos" onclick="sendCommand('SOS')">SOS</button>
@@ -287,6 +330,153 @@ function startVoice(){
 
   recognition.start();
 }
+
+// ---------------- PHONE GPS + MAP ----------------
+let gpsWatchId = null;
+let gpsMap = null;
+let phoneMarker = null;
+let accuracyCircle = null;
+
+function initGPSMap(){
+  if(gpsMap) return;
+  const mapElement = document.getElementById("gpsMap");
+  if(!window.L){
+    mapElement.innerHTML = "Map library could not load. Check internet connection.";
+    return;
+  }
+  // Initial view is Sivakasi; the marker moves to the phone's actual GPS fix.
+  gpsMap = L.map("gpsMap").setView([9.45, 77.80], 11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(gpsMap);
+}
+
+function startGPS(){
+  if(!("geolocation" in navigator)){
+    document.getElementById("gpsStatus").innerText =
+      "Location is not supported by this browser.";
+    return;
+  }
+  if(gpsWatchId !== null) return;
+
+  initGPSMap();
+  document.getElementById("gpsStatus").innerText =
+    "Getting phone location... / இடம் கண்டறியப்படுகிறது";
+
+  gpsWatchId = navigator.geolocation.watchPosition(position => {
+    const lat = position.coords.latitude;
+    const lon = position.coords.longitude;
+    const accuracy = position.coords.accuracy;
+    const speedMps = position.coords.speed;
+    const point = [lat, lon];
+
+    document.getElementById("gpsLat").innerText = lat.toFixed(6);
+    document.getElementById("gpsLon").innerText = lon.toFixed(6);
+    document.getElementById("gpsSpeed").innerText =
+      speedMps === null ? "Unavailable" : (speedMps * 3.6).toFixed(1) + " km/h";
+    document.getElementById("gpsAccuracy").innerText =
+      Math.round(accuracy) + " m";
+    document.getElementById("gpsUpdated").innerText =
+      new Date(position.timestamp).toLocaleTimeString();
+    document.getElementById("gpsStatus").innerText =
+      "PHONE GPS ACTIVE / மொபைல் GPS இயங்குகிறது";
+
+    if(gpsMap){
+      if(!phoneMarker){
+        phoneMarker = L.marker(point).addTo(gpsMap)
+          .bindPopup("This phone's GPS location");
+      } else {
+        phoneMarker.setLatLng(point);
+      }
+      if(!accuracyCircle){
+        accuracyCircle = L.circle(point, {radius: accuracy}).addTo(gpsMap);
+      } else {
+        accuracyCircle.setLatLng(point);
+        accuracyCircle.setRadius(accuracy);
+      }
+      gpsMap.setView(point, 16);
+    }
+  }, error => {
+    document.getElementById("gpsStatus").innerText =
+      "GPS error: " + error.message +
+      " — enable Location and allow browser permission.";
+    gpsWatchId = null;
+  }, {
+    enableHighAccuracy: true,
+    maximumAge: 2000,
+    timeout: 20000
+  });
+}
+
+function stopGPS(){
+  if(gpsWatchId !== null){
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+  document.getElementById("gpsStatus").innerText =
+    "GPS stopped / GPS நிறுத்தப்பட்டது";
+}
+
+// ---------------- NEXT SCHEDULED BUS TIME ----------------
+// Project timetable: buses run hourly at the configured minute.
+// Verify these times against the actual Sivakasi bus timetable.
+const busSchedules = {
+  MADURAI:       {minute: 0,  firstHour: 6, lastHour: 19},
+  VIRUDHUNAGAR:  {minute: 15, firstHour: 6, lastHour: 18},
+  SRIVILLIPUTHUR:{minute: 30, firstHour: 6, lastHour: 17},
+  SATUR:         {minute: 45, firstHour: 6, lastHour: 17},
+  KOVILPATTI:    {minute: 50, firstHour: 6, lastHour: 17}
+};
+
+function getNextScheduledBus(destination, now){
+  const schedule = busSchedules[destination];
+  if(!schedule) return null;
+
+  const candidates = [];
+  for(let dayOffset = 0; dayOffset <= 1; dayOffset++){
+    const day = new Date(now);
+    day.setDate(day.getDate() + dayOffset);
+    for(let hour = schedule.firstHour; hour <= schedule.lastHour; hour++){
+      const departure = new Date(day);
+      departure.setHours(hour, schedule.minute, 0, 0);
+      if(departure > now) candidates.push(departure);
+    }
+  }
+  candidates.sort((a,b) => a-b);
+  return candidates[0] || null;
+}
+
+function updateBusSchedule(){
+  const destination = document.getElementById("destination").value;
+  const next = getNextScheduledBus(destination, new Date());
+  const timeElement = document.getElementById("nextBusTime");
+  const countdownElement = document.getElementById("busCountdown");
+
+  if(!next){
+    timeElement.innerText = "Schedule unavailable";
+    countdownElement.innerText = "Please check the timetable.";
+    return;
+  }
+
+  timeElement.innerText = next.toLocaleTimeString([], {
+    hour: "2-digit", minute: "2-digit"
+  });
+
+  const remainingMs = next - new Date();
+  const totalMinutes = Math.max(0, Math.floor(remainingMs / 60000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  countdownElement.innerText = hours > 0
+    ? `Scheduled in ${hours} hr ${minutes} min`
+    : `Scheduled in ${minutes} min`;
+}
+
+document.getElementById("destination").addEventListener("change", updateBusSchedule);
+updateBusSchedule();
+setInterval(updateBusSchedule, 30000);
+
 </script>
 </body>
 </html>
