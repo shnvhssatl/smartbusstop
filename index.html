@@ -3,290 +3,361 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIVAKASI SMART BUS STOP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Sivakasi Smart Bus Stop</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;background:#edf3f9;color:#172b43;
-  font-family:Arial,sans-serif
+* {
+  box-sizing: border-box;
 }
-header{
-  background:#102d4f;color:white;padding:22px 15px;
-  text-align:center
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef3f8;
+  color: #172033;
 }
-header h2{margin:0 0 7px;font-size:22px}
-header p{margin:0;color:#d4e4f5}
-main{max-width:650px;margin:auto;padding:14px}
-.card{
-  background:white;border-radius:15px;padding:17px;
-  margin-bottom:14px;box-shadow:0 3px 12px #152e4912
+
+header {
+  background: #123b70;
+  color: white;
+  padding: 20px;
+  text-align: center;
 }
-h3{margin:0 0 14px;color:#173e67}
-button,select{
-  width:100%;padding:13px;margin:6px 0;
-  border:0;border-radius:9px;font-size:16px
+
+header h1 {
+  margin: 0;
+  font-size: 23px;
 }
-button{background:#1769aa;color:white;font-weight:bold}
-button:disabled{opacity:.45}
-select{border:1px solid #b9c8d8;background:white}
-video{
-  width:100%;background:#111;border-radius:10px;
-  min-height:180px;object-fit:cover
+
+header p {
+  margin-bottom: 0;
 }
-.status{
-  padding:12px;background:#edf4fb;border-radius:9px;
-  overflow-wrap:anywhere
+
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 15px;
 }
-.help{background:#d98a00}
-.sos{background:#d62828}
-.row{display:flex;gap:10px}
-.row button{flex:1}
-small{color:#66788c;line-height:1.5}
-footer{text-align:center;padding:20px;color:#64748b}
+
+.card {
+  background: white;
+  padding: 18px;
+  margin-bottom: 15px;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px #0001;
+}
+
+h2 {
+  color: #123b70;
+  margin-top: 0;
+  font-size: 19px;
+}
+
+.status {
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff1d6;
+  color: #8a5600;
+  font-weight: bold;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.info {
+  background: #edf4ff;
+  padding: 13px;
+  border-radius: 9px;
+}
+
+.info small {
+  color: #52647c;
+}
+
+.info strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+button, select {
+  width: 100%;
+  padding: 13px;
+  margin-top: 9px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  background: #1769d2;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.stop {
+  background: #d93636;
+}
+
+select {
+  background: #f0f4fa;
+  border: 1px solid #ccd5e2;
+}
+
+#busMap {
+  width: 100%;
+  height: 350px;
+  border-radius: 10px;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #667085;
+}
 </style>
 </head>
 
 <body>
+
 <header>
-  <h2>🚌 SIVAKASI SMART BUS STOP</h2>
-  <p>ஸ்மார்ட் பேருந்து நிறுத்தம்</p>
-  <p>AI Passenger Assistance System</p>
+  <h1>🚌 SIVAKASI SMART BUS STOP</h1>
+  <p>Smart Transport | ஸ்மார்ட் பேருந்து நிறுத்தம்</p>
 </header>
 
-<main>
+<div class="container">
 
-<section class="card">
-  <h3>01. Mobile Camera / மொபைல் கேமரா</h3>
-  <video id="video" autoplay muted playsinline></video>
-  <button onclick="startCamera()">START CAMERA</button>
-  <small>Camera preview only. AI passenger counting is not included yet.</small>
-</section>
+  <div class="card">
+    <h2>📍 Bus Live GPS Tracking</h2>
 
-<section class="card">
-  <h3>02. Bluetooth / புளூடூத்</h3>
-  <div class="status" id="bleStatus">Not connected</div>
-  <button onclick="connectBLE()">CONNECT ESP32</button>
-  <button onclick="disconnectBLE()">DISCONNECT</button>
-</section>
+    <div class="status" id="gpsStatus">
+      GPS NOT STARTED
+    </div>
 
-<section class="card">
-  <h3>03. Passenger Status / பயணி நிலை</h3>
-  <div class="status" id="passenger">
-    Waiting for passenger / பயணிக்காக காத்திருக்கிறது
+    <button onclick="startGPS()">
+      START GPS / GPS தொடங்கு
+    </button>
+
+    <button class="stop" onclick="stopGPS()">
+      STOP GPS / GPS நிறுத்து
+    </button>
   </div>
-  <p id="lastMessage">Waiting for ESP32...</p>
-</section>
 
-<section class="card">
-  <h3>04. Destination / செல்ல வேண்டிய இடம்</h3>
-  <select id="destination">
-    <option value="MADURAI">மதுரை - Madurai</option>
-    <option value="VIRUDHUNAGAR">விருதுநகர் - Virudhunagar</option>
-    <option value="SRIVILLIPUTHUR">ஸ்ரீவில்லிபுத்தூர் - Srivilliputhur</option>
-    <option value="SATUR">சாத்தூர் - Sattur</option>
-    <option value="KOVILPATTI">கோவில்பட்டி - Kovilpatti</option>
-  </select>
-  <button onclick="chooseDestination()">CONFIRM DESTINATION</button>
-</section>
+  <div class="card">
+    <h2>📊 Live GPS Information</h2>
 
-<section class="card">
-  <h3>05. Voice Selection / குரல் தேர்வு</h3>
-  <select id="language">
-    <option value="en-IN">English</option>
-    <option value="ta-IN">தமிழ்</option>
-  </select>
-  <button onclick="startVoice()">🎤 SPEAK DESTINATION</button>
-  <p id="voiceStatus"></p>
-</section>
+    <div class="grid">
 
-<section class="card">
-  <h3>06. Emergency / அவசர உதவி</h3>
-  <div class="row">
-    <button class="help" onclick="sendCommand('HELP')">HELP</button>
-    <button class="sos" onclick="sendCommand('SOS')">SOS</button>
+      <div class="info">
+        <small>Latitude</small>
+        <strong id="latitude">--</strong>
+      </div>
+
+      <div class="info">
+        <small>Longitude</small>
+        <strong id="longitude">--</strong>
+      </div>
+
+      <div class="info">
+        <small>Speed</small>
+        <strong id="speed">-- km/h</strong>
+      </div>
+
+      <div class="info">
+        <small>Accuracy</small>
+        <strong id="accuracy">-- m</strong>
+      </div>
+
+    </div>
+
+    <p>
+      Last Update:
+      <strong id="gpsTime">--</strong>
+    </p>
   </div>
-  <small>SOS sends an emergency SMS request through the ESP32 controller.</small>
-</section>
 
-</main>
+  <div class="card">
+    <h2>🗺️ Live Location Map</h2>
+    <div id="busMap"></div>
+  </div>
+
+  <div class="card">
+    <h2>🚌 Bus Route Information</h2>
+
+    <label for="destination">Select Destination / இலக்கு</label>
+
+    <select id="destination">
+      <option value="Madurai">Madurai / மதுரை</option>
+      <option value="Virudhunagar">Virudhunagar / விருதுநகர்</option>
+      <option value="Srivilliputhur">Srivilliputhur / ஸ்ரீவில்லிபுத்தூர்</option>
+      <option value="Sattur">Sattur / சாத்தூர்</option>
+      <option value="Kovilpatti">Kovilpatti / கோவில்பட்டி</option>
+    </select>
+
+    <p>Selected Destination:</p>
+    <strong id="selectedDestination">Madurai</strong>
+  </div>
+
+  <div class="card">
+    <h2>ℹ️ Bus Status</h2>
+    <p>Bus Number: Not configured</p>
+    <p>Next Stop: Not configured</p>
+    <p>Estimated Arrival: Not available</p>
+    <p>Tracking Device: This Android Phone</p>
+  </div>
+
+</div>
 
 <footer>
   SIVAKASI SMART BUS STOP<br>
-  Accessible • Connected • Passenger Friendly
+  AI-Based Smart Transport Project
 </footer>
 
 <script>
-const SERVICE_UUID =
-"12345678-1234-1234-1234-123456789000";
+let gpsWatch = null;
+let busMap = null;
+let busMarker = null;
+let accuracyCircle = null;
 
-const CHARACTERISTIC_UUID =
-"12345678-1234-1234-1234-123456789001";
+function initializeMap() {
+  if (busMap) return;
 
-let device = null;
-let characteristic = null;
+  busMap = L.map("busMap").setView([9.45, 77.80], 12);
 
-async function startCamera(){
-  try{
-    const stream =
-      await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:"environment"},
-        audio:false
-      });
-
-    document.getElementById("video").srcObject=stream;
-  }catch(error){
-    alert("Camera error: "+error.message);
-  }
-}
-
-async function connectBLE(){
-  try{
-    if(!navigator.bluetooth){
-      alert("Use a supported Android Chrome browser over HTTPS.");
-      return;
+  L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+      attribution: "&copy; OpenStreetMap contributors"
     }
-
-    device = await navigator.bluetooth.requestDevice({
-      filters:[{name:"SMART_BUS_STOP"}],
-      optionalServices:[SERVICE_UUID]
-    });
-
-    device.addEventListener(
-      "gattserverdisconnected",()=>{
-        characteristic=null;
-        document.getElementById("bleStatus").innerText=
-          "Bluetooth disconnected";
-      }
-    );
-
-    const server=await device.gatt.connect();
-    const service=await server.getPrimaryService(SERVICE_UUID);
-
-    characteristic=await service.getCharacteristic(
-      CHARACTERISTIC_UUID
-    );
-
-    await characteristic.startNotifications();
-
-    characteristic.addEventListener(
-      "characteristicvaluechanged",event=>{
-        const value=new TextDecoder().decode(
-          event.target.value
-        );
-        receiveMessage(value);
-      }
-    );
-
-    document.getElementById("bleStatus").innerText=
-      "ESP32 CONNECTED";
-
-    document.getElementById("lastMessage").innerText=
-      "Bluetooth connection successful";
-
-  }catch(error){
-    alert("BLE connection failed: "+error.message);
-  }
+  ).addTo(busMap);
 }
 
-function disconnectBLE(){
-  if(device && device.gatt.connected){
-    device.gatt.disconnect();
-  }
-}
+function startGPS() {
 
-async function sendCommand(command){
-  if(!characteristic){
-    alert("Connect ESP32 first");
+  if (!navigator.geolocation) {
+    document.getElementById("gpsStatus").textContent =
+      "GPS NOT SUPPORTED";
     return;
   }
 
-  try{
-    await characteristic.writeValue(
-      new TextEncoder().encode(command)
-    );
-
-    document.getElementById("lastMessage").innerText=
-      "Command sent: "+command;
-  }catch(error){
-    alert("Command failed: "+error.message);
-  }
-}
-
-function chooseDestination(){
-  const destination=
-    document.getElementById("destination").value;
-
-  sendCommand("DEST:"+destination);
-}
-
-function receiveMessage(message){
-  document.getElementById("lastMessage").innerText=message;
-
-  if(message.includes("PASSENGER:DETECTED")){
-    document.getElementById("passenger").innerText=
-      "Passenger detected / பயணி வந்துள்ளார்";
-  }
-
-  if(message.includes("PASSENGER:CLEAR")){
-    document.getElementById("passenger").innerText=
-      "No passenger / பயணி இல்லை";
-  }
-}
-
-function startVoice(){
-  const SpeechRecognition=
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  if(!SpeechRecognition){
-    alert("Voice recognition is not supported in this browser.");
+  if (gpsWatch !== null) {
     return;
   }
 
-  const recognition=new SpeechRecognition();
-  recognition.lang=document.getElementById("language").value;
+  initializeMap();
 
-  recognition.onstart=()=>{
-    document.getElementById("voiceStatus").innerText=
-      "Listening... / கேட்கிறது...";
-  };
+  document.getElementById("gpsStatus").textContent =
+    "SEARCHING FOR GPS...";
 
-  recognition.onresult=(event)=>{
-    const spoken=
-      event.results[0][0].transcript.toLowerCase();
+  gpsWatch = navigator.geolocation.watchPosition(
 
-    const routes=[
-      {id:"MADURAI",words:["madurai","மதுரை"]},
-      {id:"VIRUDHUNAGAR",words:["virudhunagar","விருதுநகர்"]},
-      {id:"SRIVILLIPUTHUR",words:["srivilliputhur","ஸ்ரீவில்லிபுத்தூர்"]},
-      {id:"SATUR",words:["sattur","சாத்தூர்"]},
-      {id:"KOVILPATTI",words:["kovilpatti","கோவில்பட்டி"]}
-    ];
+    function(position) {
 
-    const found=routes.find(route=>
-      route.words.some(word=>spoken.includes(word))
-    );
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const accuracy = position.coords.accuracy;
 
-    if(found){
-      document.getElementById("destination").value=found.id;
-      document.getElementById("voiceStatus").innerText=
-        "Selected: "+found.id;
-      chooseDestination();
-    }else{
-      document.getElementById("voiceStatus").innerText=
-        "Not recognized: "+spoken;
+      const speed = position.coords.speed;
+
+      document.getElementById("latitude").textContent =
+        lat.toFixed(6);
+
+      document.getElementById("longitude").textContent =
+        lon.toFixed(6);
+
+      document.getElementById("speed").textContent =
+        speed === null
+        ? "Unavailable"
+        : (speed * 3.6).toFixed(1) + " km/h";
+
+      document.getElementById("accuracy").textContent =
+        accuracy.toFixed(1) + " m";
+
+      document.getElementById("gpsTime").textContent =
+        new Date(position.timestamp).toLocaleTimeString();
+
+      document.getElementById("gpsStatus").textContent =
+        "GPS ACTIVE / GPS செயல்பாட்டில்";
+
+      const currentPosition = [lat, lon];
+
+      if (busMarker === null) {
+
+        busMarker = L.marker(currentPosition)
+          .addTo(busMap)
+          .bindPopup("Current Phone GPS Location");
+
+      } else {
+
+        busMarker.setLatLng(currentPosition);
+
+      }
+
+      if (accuracyCircle === null) {
+
+        accuracyCircle = L.circle(currentPosition, {
+          radius: accuracy
+        }).addTo(busMap);
+
+      } else {
+
+        accuracyCircle.setLatLng(currentPosition);
+        accuracyCircle.setRadius(accuracy);
+
+      }
+
+      busMap.setView(currentPosition, 16);
+    },
+
+    function(error) {
+
+      document.getElementById("gpsStatus").textContent =
+        "GPS ERROR: " + error.message;
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      maximumAge: 1000,
+      timeout: 15000
     }
-  };
-
-  recognition.onerror=(event)=>{
-    document.getElementById("voiceStatus").innerText=
-      "Voice error: "+event.error;
-  };
-
-  recognition.start();
+  );
 }
+
+function stopGPS() {
+
+  if (gpsWatch !== null) {
+
+    navigator.geolocation.clearWatch(gpsWatch);
+    gpsWatch = null;
+
+  }
+
+  document.getElementById("gpsStatus").textContent =
+    "GPS STOPPED";
+}
+
+document.getElementById("destination")
+.addEventListener("change", function() {
+
+  document.getElementById("selectedDestination").textContent =
+    this.options[this.selectedIndex].text;
+
+});
 </script>
+
 </body>
 </html>
